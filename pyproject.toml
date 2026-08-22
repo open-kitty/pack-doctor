@@ -1,0 +1,40 @@
+[project]
+name = "pack-doctor"
+version = "0.1.0"
+description = "Provenance sidecars and staleness detection for Spec Kitty doctrine packs"
+readme = "README.md"
+authors = [
+    { name = "Olivier BERTHET", email = "olivier.berthet@regnology.net" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "ruamel-yaml>=0.19.1",
+    "typer>=0.27.1",
+]
+
+[project.scripts]
+pack-doctor = "pack_doctor.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.11.8,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.9",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "compat: requires an isolated spec-kitty venv (deselect with -m 'not compat')",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
