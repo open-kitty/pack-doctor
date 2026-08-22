@@ -5,7 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from ruamel.yaml import YAML
+from ruamel.yaml.error import YAMLError
 
+from pack_doctor.kinds import plural_for
 from pack_doctor.models import ArtifactRef, ProvenanceSidecar, SourceRef
 
 SCHEMA_VERSION = "1"
@@ -16,8 +18,13 @@ class SidecarError(ValueError):
     """Raised when a sidecar file is missing required fields or is malformed."""
 
 
-def sidecar_path(pack_root: Path, kind_plural: str, artifact_id: str) -> Path:
-    return pack_root / PROVENANCE_DIRNAME / kind_plural / f"{artifact_id}.provenance.yaml"
+def sidecar_path(pack_root: Path, artifact_kind: str, artifact_id: str) -> Path:
+    return (
+        pack_root
+        / PROVENANCE_DIRNAME
+        / plural_for(artifact_kind)
+        / f"{artifact_id}.provenance.yaml"
+    )
 
 
 def store_source_path(pack_root: Path, source: Path) -> str:
@@ -43,8 +50,8 @@ def _yaml() -> YAML:
     return parser
 
 
-def write_sidecar(pack_root: Path, sidecar: ProvenanceSidecar, *, kind_plural: str) -> Path:
-    target = sidecar_path(pack_root, kind_plural, sidecar.artifact.id)
+def write_sidecar(pack_root: Path, sidecar: ProvenanceSidecar) -> Path:
+    target = sidecar_path(pack_root, sidecar.artifact.kind, sidecar.artifact.id)
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("w", encoding="utf-8", newline="\n") as handle:
         _yaml().dump(sidecar.as_dict(), handle)
@@ -52,7 +59,10 @@ def write_sidecar(pack_root: Path, sidecar: ProvenanceSidecar, *, kind_plural: s
 
 
 def read_sidecar(path: Path) -> ProvenanceSidecar:
-    data = _yaml().load(path.read_text(encoding="utf-8"))
+    try:
+        data = _yaml().load(path.read_text(encoding="utf-8"))
+    except YAMLError as exc:
+        raise SidecarError(f"sidecar {path} is not valid YAML: {exc}") from exc
     if not isinstance(data, dict):
         raise SidecarError(f"sidecar {path} is not a YAML mapping")
     artifact_raw = data.get("artifact")

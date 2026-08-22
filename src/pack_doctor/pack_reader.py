@@ -12,62 +12,38 @@ from __future__ import annotations
 from pathlib import Path
 
 from ruamel.yaml import YAML
+from ruamel.yaml.error import YAMLError
 
+from pack_doctor.kinds import (
+    CONTENT_KINDS,
+    KIND_GLOB,
+    KIND_PLURAL,
+    id_field_for,
+    normalize_kind,
+)
 from pack_doctor.models import DiscoveredArtifact
 
-# Copied from spec-kitty src/doctrine/artifact_kinds.py — kinds with
-# has_built_in_content_dir = True. Graph-only kinds (mission_step_contract,
-# template, anti_pattern) are excluded on purpose.
-KIND_PLURAL: dict[str, str] = {
-    "directive": "directives",
-    "tactic": "tactics",
-    "styleguide": "styleguides",
-    "toolguide": "toolguides",
-    "paradigm": "paradigms",
-    "procedure": "procedures",
-    "agent_profile": "agent_profiles",
-    "asset": "assets",
-    "glossary_pack": "glossary_packs",
-}
-
-KIND_GLOB: dict[str, str] = {
-    "directive": "*.directive.yaml",
-    "tactic": "*.tactic.yaml",
-    "styleguide": "*.styleguide.yaml",
-    "toolguide": "*.toolguide.yaml",
-    "paradigm": "*.paradigm.yaml",
-    "procedure": "*.procedure.yaml",
-    "agent_profile": "*.agent.yaml",
-    "asset": "*.asset.yaml",
-    "glossary_pack": "*.glossary-pack.yaml",
-}
-
-KIND_ID_FIELD: dict[str, str] = {
-    "agent_profile": "profile-id",
-}
-
-CONTENT_KINDS: tuple[str, ...] = tuple(KIND_PLURAL)
+__all__ = [
+    "CONTENT_KINDS",
+    "KIND_PLURAL",
+    "MissingArtifactIdError",
+    "discover_artifacts",
+    "find_artifact",
+    "id_field_for",
+    "normalize_kind",
+]
 
 
 class MissingArtifactIdError(ValueError):
     """Artifact YAML has no resolvable id — fail closed, no silent drop."""
 
 
-def normalize_kind(token: str) -> str:
-    normalized = token.strip().lower().replace("-", "_")
-    if normalized not in KIND_PLURAL:
-        valid = ", ".join(CONTENT_KINDS)
-        raise ValueError(f"Unknown artifact kind {token!r}. Valid kinds: {valid}.")
-    return normalized
-
-
-def id_field_for(kind: str) -> str:
-    return KIND_ID_FIELD.get(kind, "id")
-
-
 def _read_artifact_id(path: Path, *, id_key: str) -> str:
     yaml = YAML(typ="safe")
-    data = yaml.load(path.read_text(encoding="utf-8"))
+    try:
+        data = yaml.load(path.read_text(encoding="utf-8"))
+    except YAMLError as exc:
+        raise ValueError(f"artifact file {path} is not valid YAML: {exc}") from exc
     artifact_id = "" if not isinstance(data, dict) else str(data.get(id_key, "")).strip()
     if not artifact_id:
         raise MissingArtifactIdError(
@@ -108,11 +84,7 @@ def discover_artifacts(pack_root: Path) -> list[DiscoveredArtifact]:
 
 def find_artifact(pack_root: Path, *, kind: str, artifact_id: str) -> DiscoveredArtifact:
     kind = normalize_kind(kind)
-    matches = [
-        item
-        for item in _enumerate_kind(pack_root, kind)
-        if item.id == artifact_id
-    ]
+    matches = [item for item in _enumerate_kind(pack_root, kind) if item.id == artifact_id]
     if not matches:
         raise KeyError(f"no {kind} artifact with id {artifact_id!r} under {pack_root}")
     if len(matches) > 1:

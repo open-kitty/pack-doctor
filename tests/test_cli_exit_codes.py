@@ -3,12 +3,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from tests.conftest import write_artifact
 from typer.testing import CliRunner
 
 from pack_doctor.cli import app
 from pack_doctor.declare import declare_provenance
-
-from tests.conftest import write_artifact
 
 runner = CliRunner()
 
@@ -73,6 +72,32 @@ def test_declare_then_fresh(tmp_path: Path) -> None:
     assert declared.exit_code == 0
     checked = runner.invoke(app, ["check", str(pack), "--json"])
     assert json.loads(checked.stdout)[0]["state"] == "fresh"
+
+
+def test_check_invalid_yaml_sidecar_exits_2(tmp_path: Path) -> None:
+    pack, _ = _pack(tmp_path)
+    sidecar_dir = pack / "provenance" / "directives"
+    sidecar_dir.mkdir(parents=True)
+    (sidecar_dir / "SAMPLE_DIRECTIVE.provenance.yaml").write_text(
+        "artifact: [\n",
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, ["check", str(pack)])
+    assert result.exit_code == 2
+    assert "not valid YAML" in result.stderr
+
+
+def test_check_invalid_yaml_artifact_exits_2(tmp_path: Path) -> None:
+    pack = tmp_path / "pack"
+    write_artifact(
+        pack,
+        kind_plural="directives",
+        filename="broken.directive.yaml",
+        body="id: [unclosed\n",
+    )
+    result = runner.invoke(app, ["check", str(pack)])
+    assert result.exit_code == 2
+    assert "not valid YAML" in result.stderr
 
 
 def test_nested_tactic_and_glossary_declare(tmp_path: Path) -> None:

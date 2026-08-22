@@ -16,8 +16,8 @@ from pack_doctor.models import (
     PackFreshnessSummary,
     ProvenanceSidecar,
 )
-from pack_doctor.pack_reader import KIND_PLURAL, discover_artifacts
-from pack_doctor.sidecar_io import iter_sidecars, resolve_source_path, sidecar_path
+from pack_doctor.pack_reader import discover_artifacts
+from pack_doctor.sidecar_io import iter_sidecars, resolve_source_path
 
 
 def _source_status(pack_root: Path, stored_path: str, recorded_hash: str) -> tuple[str, str | None]:
@@ -96,7 +96,10 @@ def classify_declared(
 def compute_pack_freshness(pack_root: Path) -> PackFreshnessSummary:
     pack_root = pack_root.resolve()
     artifacts = discover_artifacts(pack_root)
-    sidecars = {(sidecar.artifact.kind, sidecar.artifact.id): sidecar for _, sidecar in iter_sidecars(pack_root)}
+    sidecars = {
+        (sidecar.artifact.kind, sidecar.artifact.id): sidecar
+        for _, sidecar in iter_sidecars(pack_root)
+    }
     results: list[ArtifactFreshness] = []
     seen: set[tuple[str, str]] = set()
 
@@ -105,19 +108,17 @@ def compute_pack_freshness(pack_root: Path) -> PackFreshnessSummary:
         seen.add(key)
         sidecar = sidecars.get(key)
         if sidecar is None:
-            expected = sidecar_path(pack_root, KIND_PLURAL[artifact.kind], artifact.id)
-            if not expected.is_file():
-                results.append(
-                    ArtifactFreshness(
-                        kind=artifact.kind,
-                        id=artifact.id,
-                        path=artifact.path,
-                        state=FreshnessState.UNDECLARED,
-                        reasons=("no provenance sidecar",),
-                    )
+            results.append(
+                ArtifactFreshness(
+                    kind=artifact.kind,
+                    id=artifact.id,
+                    path=artifact.path,
+                    state=FreshnessState.UNDECLARED,
+                    reasons=("no provenance sidecar",),
                 )
-                continue
-        results.append(classify_declared(pack_root, artifact, sidecar))
+            )
+        else:
+            results.append(classify_declared(pack_root, artifact, sidecar))
 
     for key, sidecar in sorted(sidecars.items()):
         if key in seen:

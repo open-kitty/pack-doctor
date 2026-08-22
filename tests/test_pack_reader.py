@@ -3,10 +3,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from tests.conftest import write_artifact
 
 from pack_doctor.pack_reader import MissingArtifactIdError, discover_artifacts
-
-from tests.conftest import write_artifact
 
 
 def test_internal_pack_has_two_artifacts_without_manifest(internal_pack: Path) -> None:
@@ -62,6 +61,18 @@ def test_missing_id_fails_closed(tmp_path: Path) -> None:
         body="text: no id here\n",
     )
     with pytest.raises(MissingArtifactIdError, match="no silent drop"):
+        discover_artifacts(pack)
+
+
+def test_invalid_yaml_artifact_fails_closed(tmp_path: Path) -> None:
+    pack = tmp_path / "pack"
+    write_artifact(
+        pack,
+        kind_plural="directives",
+        filename="broken.directive.yaml",
+        body="id: [unclosed\n",
+    )
+    with pytest.raises(ValueError, match="not valid YAML"):
         discover_artifacts(pack)
 
 

@@ -44,9 +44,7 @@ def test_validate_ignores_provenance_tree(
     found = discover_artifacts(copy)
     directive = next(item for item in found if item.kind == "directive")
     nested_tactic = next(
-        item
-        for item in found
-        if item.kind == "tactic" and item.path.count("/") >= 2
+        item for item in found if item.kind == "tactic" and item.path.count("/") >= 2
     )
     glossary = next(item for item in found if item.kind == "glossary_pack")
     for item in (directive, nested_tactic, glossary):

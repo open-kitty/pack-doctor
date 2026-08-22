@@ -12,9 +12,7 @@ def test_discovery_matches_built_in_manifest_triples(built_in_pack: Path) -> Non
     manifest = YAML(typ="safe").load(
         (built_in_pack / "pack-manifest.yaml").read_text(encoding="utf-8")
     )
-    expected = {
-        (entry["kind"], entry["id"], entry["path"]) for entry in manifest["constituents"]
-    }
+    expected = {(entry["kind"], entry["id"], entry["path"]) for entry in manifest["constituents"]}
     discovered = {(item.kind, item.id, item.path) for item in discover_artifacts(built_in_pack)}
     assert len(expected) == 265
     assert discovered == expected

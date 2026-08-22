@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from pack_doctor.hashing import sha256_of_file
 from pack_doctor.models import ArtifactRef, ProvenanceSidecar, SourceRef
-from pack_doctor.pack_reader import KIND_PLURAL, find_artifact, normalize_kind
+from pack_doctor.pack_reader import find_artifact, normalize_kind
 from pack_doctor.sidecar_io import store_source_path, write_sidecar
 
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def declare_provenance(
@@ -47,4 +47,4 @@ def declare_provenance(
         artifact_content_hash=sha256_of_file(Path(artifact.absolute_path)),
         sources=tuple(source_refs),
     )
-    return write_sidecar(pack_root, sidecar, kind_plural=KIND_PLURAL[kind])
+    return write_sidecar(pack_root, sidecar)

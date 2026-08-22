@@ -26,6 +26,7 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
+pythonpath = ["src"]
 testpaths = ["tests"]
 markers = [
     "compat: requires an isolated spec-kitty venv (deselect with -m 'not compat')",

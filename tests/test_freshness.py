@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.conftest import write_artifact
+
 from pack_doctor.declare import declare_provenance
 from pack_doctor.freshness import compute_pack_freshness
 from pack_doctor.models import FreshnessState
-
-from tests.conftest import write_artifact
+from pack_doctor.sidecar_io import sidecar_path
 
 
 def _mini_pack(tmp_path: Path) -> tuple[Path, Path, Path]:
@@ -82,6 +83,37 @@ def test_sidecar_orphaned_after_rename(tmp_path: Path) -> None:
     declare_provenance(pack, kind="directive", artifact_id="SAMPLE_DIRECTIVE", sources=[source])
     artifact.unlink()
     summary = compute_pack_freshness(pack)
-    orphan = next(item for item in summary.artifacts if item.state == FreshnessState.SIDECAR_ORPHANED)
+    orphan = next(
+        item for item in summary.artifacts if item.state == FreshnessState.SIDECAR_ORPHANED
+    )
     assert orphan.id == "SAMPLE_DIRECTIVE"
     assert summary.has_failures() is True
+
+
+def test_mismatched_sidecar_id_classifies_undeclared_and_orphan(tmp_path: Path) -> None:
+    pack, _, source = _mini_pack(tmp_path)
+    mismatched = sidecar_path(pack, "directive", "SAMPLE_DIRECTIVE")
+    mismatched.parent.mkdir(parents=True, exist_ok=True)
+    mismatched.write_text(
+        "\n".join(
+            [
+                "schema_version: '1'",
+                "artifact:",
+                "  kind: directive",
+                "  id: OTHER_ID",
+                "  path: directives/sample.directive.yaml",
+                "artifact_content_hash: deadbeef",
+                "sources:",
+                "  - path: upstream.md",
+                "    content_sha256: deadbeef",
+                "    declared_at: '2026-08-22T00:00:00Z'",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    summary = compute_pack_freshness(pack)
+    states = {item.id: item.state for item in summary.artifacts}
+    assert states["SAMPLE_DIRECTIVE"] == FreshnessState.UNDECLARED
+    assert states["OTHER_ID"] == FreshnessState.SIDECAR_ORPHANED
