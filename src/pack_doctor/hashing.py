@@ -1,4 +1,4 @@
-"""LF-normalized SHA-256, matching spec-kitty DIR-001 / #2539.
+"""LF-normalized SHA-256, byte-compatible with spec-kitty manifest hashes.
 
 Reproduced from ``builtin_manifest._lf_normalized`` plus
 ``charter.synthesizer.manifest.hash_content_bytes``. Not imported from

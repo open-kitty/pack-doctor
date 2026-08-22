@@ -8,14 +8,24 @@ Detection only. No auto-repair. Provenance lives in sidecar files because every 
 
 `packs/built-in/pack-manifest.yaml` ships 265 constituents. Pack-level slots `source_url` and `fetched_at` are present and null. Per-artifact `content_hash` hashes the artifact itself, not an upstream.
 
-Exactly one of those 265 files names an upstream, and it does so in a YAML comment:
+The schema already has a `references` field on several kinds. On styleguides and toolguides it is a list of related file paths. On tactics, procedures, directives, and paradigms it is a typed cross-artifact link (`type` and `id`). Example of the path form:
+
+```yaml
+# styleguides/planning-and-tracking.styleguide.yaml
+references:
+  - ".kittify/glossaries/planning-and-tracking.yaml"
+```
+
+The glossary pack records its origin in a YAML comment instead:
 
 ```yaml
 # GENERATED (migrated) from .kittify/glossaries/spec_kitty_core.yaml by
 # scratchpad/migrate_glossary_pack.py ... Do not hand-edit
 ```
 
-Nothing can evaluate that comment. Pack Composer `POST /api/packs/{id}/refresh` resyncs files on disk. It does not compare pack content against a source of truth.
+Neither form is a freshness record. There is no content hash of the named file, and no `declared_at`. A path or an id cannot tell you the upstream has moved since.
+
+Pack Composer `POST /api/packs/{id}/refresh` resyncs files on disk. It does not compare pack content against a source of truth.
 
 ## Sidecar convention
 
@@ -36,7 +46,7 @@ sources:
     declared_at: <ISO 8601 UTC>
 ```
 
-Hashes match spec-kitty DIR-001 / #2539 (`CRLF`/`CR` → `LF`, then SHA-256).
+Hashes reproduce `builtin_manifest._lf_normalized` (`CRLF`/`CR` to `LF`, then SHA-256), so a sidecar hash and a manifest `content_hash` are comparable.
 
 ## Install
 
