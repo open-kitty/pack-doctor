@@ -1,5 +1,7 @@
 # Pack Doctor
 
+[![CI](https://github.com/bertheto/pack-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/bertheto/pack-doctor/actions/workflows/ci.yml)
+
 Standalone CLI that answers a question Spec Kitty pack data cannot: does a doctrine pack artifact still match the upstream document it was derived from.
 
 Detection only. No auto-repair. Provenance lives in sidecar files because every doctrine model is `extra="forbid"`.
@@ -97,6 +99,15 @@ Captured against a local `Priivacy-ai/spec-kitty` checkout. Numbers are pinned i
 | `packs/internal` | 2 | 2 | 1 procedure, 1 glossary_pack; no `pack-manifest.yaml` |
 
 Discovery mirrors `builtin_manifest.enumerate_constituents` (`rglob`, 9 content-dir kinds, skips `.provenance/`), not `pack_validator` (that walker sees 176 of 265). That validator miss is a separate upstream issue; it is not this tool's job.
+
+## Running the baseline tests
+
+The baseline table is asserted against a real `Priivacy-ai/spec-kitty` checkout, not a bundled fixture. CI pins oracle commit `3442ca1afc20b1b83b27a7bc64fd7014050b12a1` (sparse `packs/` only). Point the suite at one of:
+
+- a `spec-kitty` clone sibling to this repository, or
+- `PACK_DOCTOR_SPEC_KITTY_ROOT=/path/to/spec-kitty`.
+
+Without either, the six oracle-backed tests skip. Set `PACK_DOCTOR_REQUIRE_BASELINE=1` to turn that skip into a failure; CI sets it on every job. Local dev defaults to Python 3.11 via `.python-version`; CI overrides with `UV_PYTHON` per matrix job.
 
 ## Compatibility
 

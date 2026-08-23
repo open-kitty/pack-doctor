@@ -8,17 +8,45 @@ on:
 permissions:
   contents: read
 
+env:
+  PACK_DOCTOR_ORACLE_SHA: 3442ca1afc20b1b83b27a7bc64fd7014050b12a1
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: ${{ matrix.os }} / py${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+
+      - name: Fetch spec-kitty packs (baseline oracle)
+        run: |
+          git clone --filter=blob:none --sparse https://github.com/Priivacy-ai/spec-kitty.git "${{ runner.temp }}/spec-kitty-oracle"
+          git -C "${{ runner.temp }}/spec-kitty-oracle" fetch --depth 1 origin ${{ env.PACK_DOCTOR_ORACLE_SHA }}
+          git -C "${{ runner.temp }}/spec-kitty-oracle" checkout FETCH_HEAD
+          git -C "${{ runner.temp }}/spec-kitty-oracle" sparse-checkout set packs
+
+      - uses: astral-sh/setup-uv@v10.0.1
         with:
+          version: "0.12.5"
+          python-version: ${{ matrix.python-version }}
           enable-cache: true
+
       - name: Sync
-        run: uv sync --group dev
+        run: uv sync --group dev --locked
+
+      - name: Assert interpreter matches matrix
+        run: uv run python -c "import sys; want = tuple(int(p) for p in '${{ matrix.python-version }}'.split('.')); assert sys.version_info[:2] == want, sys.version"
+
       - name: Lint
         run: uv run python -m ruff check .
+
       - name: Test
-        run: uv run python -m pytest
+        env:
+          PACK_DOCTOR_SPEC_KITTY_ROOT: ${{ runner.temp }}/spec-kitty-oracle
+          PACK_DOCTOR_REQUIRE_BASELINE: "1"
+        run: uv run python -m pytest -q -rs

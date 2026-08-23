@@ -13,22 +13,22 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from tests._oracle import resolve_repro_python, resolve_spec_kitty_root
 
 from pack_doctor.declare import declare_provenance
 from pack_doctor.pack_reader import discover_artifacts
 
 pytestmark = pytest.mark.compat
 
-REPRO_VENV_PYTHON = Path(r"C:\work\PERSO\OSS\spec-kitty\.venv-repro2748\Scripts\python.exe")
-SPEC_KITTY_SRC = Path(r"C:\work\PERSO\OSS\spec-kitty")
-
 
 @pytest.fixture
 def _compat_enabled() -> None:
     if os.environ.get("PACK_DOCTOR_RUN_COMPAT") != "1":
         pytest.skip("set PACK_DOCTOR_RUN_COMPAT=1 to run the validate compatibility proof")
-    if not REPRO_VENV_PYTHON.is_file():
-        pytest.skip(f"isolated spec-kitty venv missing: {REPRO_VENV_PYTHON}")
+    root = resolve_spec_kitty_root()
+    repro_python = resolve_repro_python(root)
+    if not repro_python.is_file():
+        pytest.skip(f"isolated spec-kitty venv missing: {repro_python}")
 
 
 def test_validate_ignores_provenance_tree(
@@ -36,6 +36,9 @@ def test_validate_ignores_provenance_tree(
     built_in_pack: Path,
     tmp_path: Path,
 ) -> None:
+    spec_kitty_src = resolve_spec_kitty_root()
+    repro_python = resolve_repro_python(spec_kitty_src)
+
     copy = tmp_path / "built-in"
     shutil.copytree(built_in_pack, copy)
     source = tmp_path / "upstream.md"
@@ -63,10 +66,10 @@ def test_validate_ignores_provenance_tree(
     env = os.environ.copy()
     env["USERPROFILE"] = str(home)
     env["SPEC_KITTY_HOME"] = str(kitty_home)
-    env["PYTHONPATH"] = str(SPEC_KITTY_SRC / "src")
+    env["PYTHONPATH"] = str(spec_kitty_src / "src")
     result = subprocess.run(
         [
-            str(REPRO_VENV_PYTHON),
+            str(repro_python),
             "-m",
             "specify_cli",
             "doctrine",
@@ -79,7 +82,7 @@ def test_validate_ignores_provenance_tree(
         capture_output=True,
         text=True,
         env=env,
-        cwd=str(SPEC_KITTY_SRC),
+        cwd=str(spec_kitty_src),
     )
     assert result.returncode == 0, result.stdout + result.stderr
     payload = json.loads(result.stdout)
