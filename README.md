@@ -96,7 +96,7 @@ Captured against a local `Priivacy-ai/spec-kitty` checkout. Numbers are pinned i
 | Pack | Artifacts | `authored` | Notes |
 | --- | --- | --- | --- |
 | `packs/built-in` | 265 | 265 | tactic 124, directive 34, agent_profile 25, procedure 24, styleguide 23, toolguide 15, paradigm 13, asset 6, glossary_pack 1 |
-| `packs/internal` | 2 | 2 | 1 procedure, 1 glossary_pack; no `pack-manifest.yaml` |
+| `packs/internal` | 3 | 3 | 1 directive, 1 procedure, 1 glossary_pack; no `pack-manifest.yaml` |
 
 Discovery mirrors `builtin_manifest.enumerate_constituents` (`rglob`, 9 content-dir kinds, skips `.provenance/`), not `pack_validator` (that walker sees 176 of 265). That validator miss is a separate upstream issue; it is not this tool's job.
 
@@ -107,7 +107,7 @@ The baseline table is asserted against a real `Priivacy-ai/spec-kitty` checkout,
 - a `spec-kitty` clone sibling to this repository, or
 - `PACK_DOCTOR_SPEC_KITTY_ROOT=/path/to/spec-kitty`.
 
-Without either, the six oracle-backed tests skip. Set `PACK_DOCTOR_REQUIRE_BASELINE=1` to turn that skip into a failure; CI sets it on every job. Local dev defaults to Python 3.11 via `.python-version`; CI overrides with `UV_PYTHON` per matrix job.
+Without either, the six oracle-backed tests skip. They also skip when your checkout is not at the pinned commit above. Set `PACK_DOCTOR_REQUIRE_BASELINE=1` to turn that skip into a failure; CI sets it on every job. Local dev defaults to Python 3.11 via `.python-version`; CI overrides with `UV_PYTHON` per matrix job.
 
 ## Compatibility
 

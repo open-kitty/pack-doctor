@@ -13,12 +13,12 @@ from pack_doctor.pack_reader import (
 )
 
 
-def test_internal_pack_has_two_artifacts_without_manifest(internal_pack: Path) -> None:
+def test_internal_pack_has_three_artifacts_without_manifest(internal_pack: Path) -> None:
     assert not (internal_pack / "pack-manifest.yaml").is_file()
     found = discover_artifacts(internal_pack)
-    assert len(found) == 2
+    assert len(found) == 3
     kinds = sorted(item.kind for item in found)
-    assert kinds == ["glossary_pack", "procedure"]
+    assert kinds == ["directive", "glossary_pack", "procedure"]
 
 
 def test_rglob_finds_nested_tactic(tmp_path: Path) -> None:

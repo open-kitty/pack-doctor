@@ -174,7 +174,7 @@ def test_built_in_pack_all_authored(built_in_pack: Path) -> None:
 
 def test_internal_pack_all_authored(internal_pack: Path) -> None:
     summary = compute_pack_freshness(internal_pack)
-    assert summary.artifact_count == 2
+    assert summary.artifact_count == 3
     assert all(item.provenance_status == ProvenanceStatus.AUTHORED for item in summary.artifacts)
     assert summary.has_failures() is False
 

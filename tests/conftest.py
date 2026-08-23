@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from tests._oracle import baseline_unavailable, resolve_spec_kitty_root
+from tests._oracle import baseline_unavailable, require_pinned_oracle, resolve_spec_kitty_root
 
 
 @pytest.fixture
@@ -13,6 +13,7 @@ def spec_kitty_root() -> Path:
     root = resolve_spec_kitty_root()
     if not root.is_dir():
         baseline_unavailable(f"spec-kitty checkout not found: {root}")
+    require_pinned_oracle(root)
     return root
 
 

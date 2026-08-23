@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 from typing import NoReturn
@@ -21,6 +22,34 @@ def resolve_spec_kitty_root() -> Path:
     if override:
         return Path(override)
     return Path(__file__).resolve().parents[2] / "spec-kitty"
+
+
+def oracle_head_sha(root: Path) -> str | None:
+    """Return git HEAD when root is a checkout; None when not a git tree."""
+    git_marker = root / ".git"
+    if not git_marker.exists():
+        return None
+    result = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip()
+
+
+def require_pinned_oracle(root: Path) -> None:
+    """Baseline parity tests are pinned to ORACLE_PIN_SHA."""
+    head = oracle_head_sha(root)
+    if head is None:
+        return
+    if head != ORACLE_PIN_SHA:
+        baseline_unavailable(
+            f"oracle at {head[:12]}, baseline tests require {ORACLE_PIN_SHA[:12]}"
+        )
 
 
 def baseline_unavailable(reason: str) -> NoReturn:
