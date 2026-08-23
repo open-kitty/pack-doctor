@@ -18,6 +18,10 @@ EXIT_OK = 0
 EXIT_DRIFT = 1
 EXIT_ERROR = 2
 
+LEGACY_WARNING = (
+    "warning: read legacy provenance/ sidecar(s); declare rewrites to .provenance/"
+)
+
 
 def _die(message: str) -> None:
     typer.echo(message, err=True)
@@ -59,6 +63,9 @@ def check_cmd(
     except (MissingArtifactIdError, SidecarError, OSError, ValueError) as exc:
         _die(str(exc))
 
+    if summary.legacy_used:
+        typer.echo(LEGACY_WARNING, err=True)
+
     if json_output:
         typer.echo(json.dumps([item.as_dict() for item in summary.artifacts], indent=2))
     else:
@@ -71,14 +78,20 @@ def _print_table(summary) -> None:
     rows = summary.artifacts
     kind_w = max([4] + [len(item.kind) for item in rows])
     id_w = max([2] + [len(item.id) for item in rows])
+    status_w = max([6] + [len(item.provenance_status.value) for item in rows])
     state_w = max([5] + [len(item.state.value) for item in rows])
-    header = f"{'KIND':<{kind_w}}  {'ID':<{id_w}}  {'STATE':<{state_w}}  REASONS"
+    header = (
+        f"{'KIND':<{kind_w}}  {'ID':<{id_w}}  {'STATUS':<{status_w}}  "
+        f"{'STATE':<{state_w}}  REASONS"
+    )
     typer.echo(header)
     typer.echo("-" * len(header))
     for item in rows:
         reasons = "; ".join(item.reasons) if item.reasons else ""
         typer.echo(
-            f"{item.kind:<{kind_w}}  {item.id:<{id_w}}  {item.state.value:<{state_w}}  {reasons}"
+            f"{item.kind:<{kind_w}}  {item.id:<{id_w}}  "
+            f"{item.provenance_status.value:<{status_w}}  "
+            f"{item.state.value:<{state_w}}  {reasons}"
         )
     typer.echo("")
     counts = "  ".join(f"{state}={count}" for state, count in sorted(summary.counts.items()))

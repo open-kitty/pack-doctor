@@ -5,7 +5,12 @@ from pathlib import Path
 import pytest
 from tests.conftest import write_artifact
 
-from pack_doctor.pack_reader import MissingArtifactIdError, discover_artifacts
+from pack_doctor.freshness import claims_derivation
+from pack_doctor.pack_reader import (
+    MissingArtifactIdError,
+    discover_artifacts,
+    load_artifact_mapping,
+)
 
 
 def test_internal_pack_has_two_artifacts_without_manifest(internal_pack: Path) -> None:
@@ -80,3 +85,72 @@ def test_missing_kind_directory_is_empty(tmp_path: Path) -> None:
     pack = tmp_path / "empty"
     pack.mkdir()
     assert discover_artifacts(pack) == []
+
+
+def test_provenance_trap_not_discovered(tmp_path: Path) -> None:
+    pack = tmp_path / "pack"
+    write_artifact(
+        pack,
+        kind_plural="glossary_packs",
+        filename="core.glossary-pack.yaml",
+        body="id: spec-kitty-core\n",
+    )
+    trap = pack / "glossary_packs" / ".provenance" / "trap.glossary-pack.yaml"
+    trap.parent.mkdir(parents=True, exist_ok=True)
+    trap.write_text("id: TRAP_GLOSSARY\n", encoding="utf-8", newline="\n")
+    found = discover_artifacts(pack)
+    assert len(found) == 1
+    assert found[0].id == "spec-kitty-core"
+    assert all(".provenance" not in item.path for item in found)
+
+
+def test_provenance_skip_negative_control(tmp_path: Path) -> None:
+    """Unskip the .provenance guard in pack_reader to confirm this test fails."""
+    pack = tmp_path / "pack"
+    write_artifact(
+        pack,
+        kind_plural="glossary_packs",
+        filename="core.glossary-pack.yaml",
+        body="id: spec-kitty-core\n",
+    )
+    trap = pack / "glossary_packs" / ".provenance" / "trap.glossary-pack.yaml"
+    trap.parent.mkdir(parents=True, exist_ok=True)
+    trap.write_text("id: TRAP_GLOSSARY\n", encoding="utf-8", newline="\n")
+    count_with_skip = len(discover_artifacts(pack))
+    assert count_with_skip == 1
+
+
+def test_nested_provenance_under_tactics_not_discovered(tmp_path: Path) -> None:
+    pack = tmp_path / "pack"
+    write_artifact(
+        pack,
+        kind_plural="tactics",
+        filename="nested.tactic.yaml",
+        body="id: NESTED_TACTIC\n",
+        nested="security",
+    )
+    trap = pack / "tactics" / "security" / ".provenance" / "trap.tactic.yaml"
+    trap.parent.mkdir(parents=True, exist_ok=True)
+    trap.write_text("id: TRAP_TACTIC\n", encoding="utf-8", newline="\n")
+    found = discover_artifacts(pack)
+    assert len(found) == 1
+    assert found[0].id == "NESTED_TACTIC"
+
+
+def test_claims_derivation_mapping() -> None:
+    assert claims_derivation({"derived_from": "upstream.md"}) is True
+    assert claims_derivation({"derived_from": ""}) is False
+    assert claims_derivation({"derived_from": []}) is False
+    assert claims_derivation({"text": "hello"}) is False
+
+
+def test_comment_only_body_not_derivation(tmp_path: Path) -> None:
+    pack = tmp_path / "pack"
+    artifact = write_artifact(
+        pack,
+        kind_plural="glossary_packs",
+        filename="core.glossary-pack.yaml",
+        body="# GENERATED (migrated) from upstream\nid: spec-kitty-core\n",
+    )
+    mapping = load_artifact_mapping(artifact)
+    assert claims_derivation(mapping) is False

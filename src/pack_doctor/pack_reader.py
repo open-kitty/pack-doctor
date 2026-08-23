@@ -10,6 +10,7 @@ spec-kitty internals.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
@@ -22,6 +23,7 @@ from pack_doctor.kinds import (
     normalize_kind,
 )
 from pack_doctor.models import DiscoveredArtifact
+from pack_doctor.sidecar_io import PROVENANCE_DIRNAME
 
 __all__ = [
     "CONTENT_KINDS",
@@ -30,6 +32,7 @@ __all__ = [
     "discover_artifacts",
     "find_artifact",
     "id_field_for",
+    "load_artifact_mapping",
     "normalize_kind",
 ]
 
@@ -53,6 +56,15 @@ def _read_artifact_id(path: Path, *, id_key: str) -> str:
     return artifact_id
 
 
+def load_artifact_mapping(path: Path) -> dict[str, Any]:
+    yaml = YAML(typ="safe")
+    try:
+        data = yaml.load(path.read_text(encoding="utf-8"))
+    except YAMLError as exc:
+        raise ValueError(f"artifact file {path} is not valid YAML: {exc}") from exc
+    return data if isinstance(data, dict) else {}
+
+
 def _enumerate_kind(pack_root: Path, kind: str) -> list[DiscoveredArtifact]:
     kind_dir = pack_root / KIND_PLURAL[kind]
     if not kind_dir.is_dir():
@@ -61,6 +73,9 @@ def _enumerate_kind(pack_root: Path, kind: str) -> list[DiscoveredArtifact]:
     found: list[DiscoveredArtifact] = []
     for path in kind_dir.rglob(KIND_GLOB[kind]):
         if not path.is_file():
+            continue
+        # Lynn scanner bug: .provenance/ must never be ingested as pack content.
+        if PROVENANCE_DIRNAME in path.parts:
             continue
         artifact_id = _read_artifact_id(path, id_key=id_key)
         found.append(

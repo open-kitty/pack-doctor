@@ -2,13 +2,22 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
 
-class FreshnessState(StrEnum):
+class ProvenanceStatus(StrEnum):
+    AUTHORED = "authored"
+    DECLARED = "declared"
     UNDECLARED = "undeclared"
+
+
+class FreshnessState(StrEnum):
+    AUTHORED = "authored"
+    UNDECLARED = "undeclared"
+    POINTER_ONLY = "pointer_only"
+    SIDECAR_INVALID = "sidecar_invalid"
     SIDECAR_ORPHANED = "sidecar_orphaned"
     UNKNOWN_SOURCE = "unknown_source"
     MISSING_SOURCE = "missing_source"
@@ -17,13 +26,26 @@ class FreshnessState(StrEnum):
     FRESH = "fresh"
 
 
+DERIVATION_KEYS = frozenset(
+    {
+        "source_document",
+        "source_documents",
+        "derived_from",
+        "seed",
+        "seed_document",
+        "upstream",
+    }
+)
+
 FAILING_STATES = frozenset(
     {
-        FreshnessState.SIDECAR_ORPHANED,
-        FreshnessState.UNKNOWN_SOURCE,
-        FreshnessState.MISSING_SOURCE,
+        FreshnessState.UNDECLARED,
         FreshnessState.STALE_SOURCE,
+        FreshnessState.MISSING_SOURCE,
+        FreshnessState.UNKNOWN_SOURCE,
         FreshnessState.ARTIFACT_DRIFTED,
+        FreshnessState.SIDECAR_ORPHANED,
+        FreshnessState.SIDECAR_INVALID,
     }
 )
 
@@ -43,19 +65,41 @@ class SourceRef:
 
 
 @dataclass(frozen=True)
-class ProvenanceSidecar:
-    schema_version: str
-    artifact: ArtifactRef
+class PackDoctorOverlay:
     artifact_content_hash: str
     sources: tuple[SourceRef, ...]
 
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "schema_version": self.schema_version,
-            "artifact": asdict(self.artifact),
-            "artifact_content_hash": self.artifact_content_hash,
-            "sources": [asdict(source) for source in self.sources],
-        }
+
+@dataclass(frozen=True)
+class ProvenanceSidecar:
+    artifact_id: str
+    extra: dict[str, Any] = field(default_factory=dict)
+    pack_doctor: PackDoctorOverlay | None = None
+    legacy_artifact: ArtifactRef | None = None
+    legacy_content_hash: str | None = None
+    legacy_sources: tuple[SourceRef, ...] = ()
+
+    @property
+    def has_hash_overlay(self) -> bool:
+        if self.pack_doctor is None:
+            return bool(self.legacy_content_hash and self.legacy_sources)
+        return bool(self.pack_doctor.artifact_content_hash and self.pack_doctor.sources)
+
+    @property
+    def artifact_content_hash(self) -> str:
+        if self.pack_doctor is not None:
+            return self.pack_doctor.artifact_content_hash
+        return self.legacy_content_hash or ""
+
+    @property
+    def sources(self) -> tuple[SourceRef, ...]:
+        if self.pack_doctor is not None:
+            return self.pack_doctor.sources
+        return self.legacy_sources
+
+    @property
+    def artifact(self) -> ArtifactRef | None:
+        return self.legacy_artifact
 
 
 @dataclass(frozen=True)
@@ -71,6 +115,7 @@ class ArtifactFreshness:
     kind: str
     id: str
     path: str
+    provenance_status: ProvenanceStatus
     state: FreshnessState
     reasons: tuple[str, ...] = ()
 
@@ -79,6 +124,7 @@ class ArtifactFreshness:
             "kind": self.kind,
             "id": self.id,
             "path": self.path,
+            "provenance_status": self.provenance_status.value,
             "state": self.state.value,
             "reasons": list(self.reasons),
         }
@@ -90,6 +136,7 @@ class PackFreshnessSummary:
     artifact_count: int
     counts: dict[str, int] = field(default_factory=dict)
     artifacts: list[ArtifactFreshness] = field(default_factory=list)
+    legacy_used: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -97,6 +144,7 @@ class PackFreshnessSummary:
             "artifact_count": self.artifact_count,
             "counts": dict(self.counts),
             "artifacts": [item.as_dict() for item in self.artifacts],
+            "legacy_used": self.legacy_used,
         }
 
     def has_failures(self) -> bool:

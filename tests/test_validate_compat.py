@@ -46,8 +46,9 @@ def test_validate_ignores_provenance_tree(
     nested_tactic = next(
         item for item in found if item.kind == "tactic" and item.path.count("/") >= 2
     )
+    styleguide = next(item for item in found if item.kind == "styleguide")
     glossary = next(item for item in found if item.kind == "glossary_pack")
-    for item in (directive, nested_tactic, glossary):
+    for item in (directive, nested_tactic, styleguide, glossary):
         declare_provenance(
             copy,
             kind=item.kind,

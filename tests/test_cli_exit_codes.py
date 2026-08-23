@@ -6,8 +6,9 @@ from pathlib import Path
 from tests.conftest import write_artifact
 from typer.testing import CliRunner
 
-from pack_doctor.cli import app
+from pack_doctor.cli import LEGACY_WARNING, app
 from pack_doctor.declare import declare_provenance
+from pack_doctor.sidecar_io import legacy_sidecar_path, sidecar_path
 
 runner = CliRunner()
 
@@ -25,8 +26,39 @@ def _pack(tmp_path: Path) -> tuple[Path, Path]:
     return pack, source
 
 
-def test_check_exit_0_on_undeclared_pack(tmp_path: Path) -> None:
+def test_check_exit_0_on_authored_pack(tmp_path: Path) -> None:
     pack, _ = _pack(tmp_path)
+    result = runner.invoke(app, ["check", str(pack)])
+    assert result.exit_code == 0
+
+
+def test_check_exit_1_on_undeclared_derivation(tmp_path: Path) -> None:
+    pack = tmp_path / "pack"
+    write_artifact(
+        pack,
+        kind_plural="directives",
+        filename="derived.directive.yaml",
+        body="id: DERIVED\nderived_from: upstream.md\ntext: hello\n",
+    )
+    result = runner.invoke(app, ["check", str(pack)])
+    assert result.exit_code == 1
+
+
+def test_check_exit_0_on_pointer_only(tmp_path: Path) -> None:
+    pack = tmp_path / "pack"
+    artifact = write_artifact(
+        pack,
+        kind_plural="directives",
+        filename="sample.directive.yaml",
+        body="id: SAMPLE_DIRECTIVE\ntext: hello\n",
+    )
+    sidecar = sidecar_path(artifact, "SAMPLE_DIRECTIVE")
+    sidecar.parent.mkdir(parents=True, exist_ok=True)
+    sidecar.write_text(
+        "artifact_id: SAMPLE_DIRECTIVE\nsource: retrospective\n",
+        encoding="utf-8",
+        newline="\n",
+    )
     result = runner.invoke(app, ["check", str(pack)])
     assert result.exit_code == 0
 
@@ -50,6 +82,7 @@ def test_check_json_parses(tmp_path: Path) -> None:
     assert entry["kind"] == "directive"
     assert entry["id"] == "SAMPLE_DIRECTIVE"
     assert entry["path"] == "directives/sample.directive.yaml"
+    assert entry["provenance_status"] == "declared"
     assert entry["state"] == "fresh"
     assert "reasons" in entry
 
@@ -74,17 +107,20 @@ def test_declare_then_fresh(tmp_path: Path) -> None:
     assert json.loads(checked.stdout)[0]["state"] == "fresh"
 
 
-def test_check_invalid_yaml_sidecar_exits_2(tmp_path: Path) -> None:
-    pack, _ = _pack(tmp_path)
-    sidecar_dir = pack / "provenance" / "directives"
-    sidecar_dir.mkdir(parents=True)
-    (sidecar_dir / "SAMPLE_DIRECTIVE.provenance.yaml").write_text(
-        "artifact: [\n",
-        encoding="utf-8",
+def test_check_invalid_attributed_sidecar_exits_1(tmp_path: Path) -> None:
+    pack = tmp_path / "pack"
+    artifact = write_artifact(
+        pack,
+        kind_plural="directives",
+        filename="sample.directive.yaml",
+        body="id: SAMPLE_DIRECTIVE\ntext: hello\n",
     )
+    sidecar = sidecar_path(artifact, "SAMPLE_DIRECTIVE")
+    sidecar.parent.mkdir(parents=True, exist_ok=True)
+    sidecar.write_text("artifact: [\n", encoding="utf-8")
     result = runner.invoke(app, ["check", str(pack)])
-    assert result.exit_code == 2
-    assert "not valid YAML" in result.stderr
+    assert result.exit_code == 1
+    assert "sidecar_invalid" in result.stdout or "sidecar file unreadable" in result.stdout
 
 
 def test_check_invalid_yaml_artifact_exits_2(tmp_path: Path) -> None:
@@ -98,6 +134,37 @@ def test_check_invalid_yaml_artifact_exits_2(tmp_path: Path) -> None:
     result = runner.invoke(app, ["check", str(pack)])
     assert result.exit_code == 2
     assert "not valid YAML" in result.stderr
+
+
+def test_legacy_sidecar_warning_and_exit_0_when_fresh(tmp_path: Path) -> None:
+    from pack_doctor.hashing import sha256_of_file
+
+    pack, source = _pack(tmp_path)
+    artifact_path = pack / "directives" / "sample.directive.yaml"
+    legacy = legacy_sidecar_path(pack, "directive", "SAMPLE_DIRECTIVE")
+    legacy.parent.mkdir(parents=True, exist_ok=True)
+    legacy.write_text(
+        "\n".join(
+            [
+                "schema_version: '1'",
+                "artifact:",
+                "  kind: directive",
+                "  id: SAMPLE_DIRECTIVE",
+                "  path: directives/sample.directive.yaml",
+                f"artifact_content_hash: {sha256_of_file(artifact_path)}",
+                "sources:",
+                f"  - path: {source.resolve()}",
+                f"    content_sha256: {sha256_of_file(source)}",
+                "    declared_at: '2026-08-22T00:00:00Z'",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    result = runner.invoke(app, ["check", str(pack)])
+    assert result.exit_code == 0
+    assert LEGACY_WARNING in result.stderr
 
 
 def test_nested_tactic_and_glossary_declare(tmp_path: Path) -> None:
