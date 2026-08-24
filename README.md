@@ -1,6 +1,6 @@
 # Pack Doctor
 
-[![CI](https://github.com/bertheto/pack-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/bertheto/pack-doctor/actions/workflows/ci.yml)
+[![CI](https://github.com/spec-kitty/spec-kitty-pack-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/spec-kitty/spec-kitty-pack-doctor/actions/workflows/ci.yml)
 
 Standalone CLI that answers a question Spec Kitty pack data cannot: does a doctrine pack artifact still match the upstream document it was derived from.
 
