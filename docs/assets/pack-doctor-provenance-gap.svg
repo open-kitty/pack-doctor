@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" role="img" aria-labelledby="pd-gap-title pd-gap-desc">
+  <title id="pd-gap-title">Pack Doctor provenance gap</title>
+  <desc id="pd-gap-desc">Two registers compare what a pack records today versus what a Pack Doctor sidecar adds. The upper register shows a path reference without a content hash to the upstream document. The lower register shows LF-normalized SHA-256 hashes that enable freshness checks on every run.</desc>
+  <rect width="960" height="560" fill="#121A28"/>
+  <defs>
+    <marker id="arrow-fail" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#C25B4A"/>
+    </marker>
+    <marker id="arrow-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#7FA86B"/>
+    </marker>
+  </defs>
+
+  <text x="24" y="34" fill="#D9A94A" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="0.08em">TODAY</text>
+
+  <rect x="24" y="48" width="268" height="118" rx="6" fill="#1C2536" stroke="#33415A" stroke-width="1"/>
+  <text x="38" y="72" fill="#EFE6D2" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600">packs/built-in/pack-manifest.yaml</text>
+  <text x="38" y="94" fill="#9FB0C9" font-family="'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace" font-size="11">source_url: null</text>
+  <text x="38" y="112" fill="#9FB0C9" font-family="'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace" font-size="11">fetched_at: null</text>
+  <text x="38" y="130" fill="#9FB0C9" font-family="'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace" font-size="11">content_hash: sha256(artifact itself)</text>
+
+  <rect x="346" y="48" width="268" height="118" rx="6" fill="#1C2536" stroke="#33415A" stroke-width="1"/>
+  <text x="360" y="72" fill="#EFE6D2" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600">artifact YAML</text>
+  <text x="360" y="96" fill="#9FB0C9" font-family="'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace" font-size="11">references: ".kittify/glossaries/..."</text>
+  <text x="360" y="118" fill="#9FB0C9" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-style="italic">a path, or a typed id, never a hash</text>
+
+  <rect x="668" y="48" width="268" height="118" rx="6" fill="#1C2536" stroke="#33415A" stroke-width="1"/>
+  <text x="682" y="72" fill="#EFE6D2" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600">upstream document</text>
+  <text x="682" y="96" fill="#9FB0C9" font-family="'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace" font-size="11">.kittify/glossaries/spec_kitty_core.yaml</text>
+
+  <line x1="614" y1="107" x2="668" y2="107" stroke="#C25B4A" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-fail)"/>
+  <text x="641" y="98" text-anchor="middle" fill="#C25B4A" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="10">no content hash, no declared_at</text>
+  <text x="480" y="196" text-anchor="middle" fill="#C25B4A" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600">cannot tell that the upstream moved</text>
+
+  <text x="24" y="248" fill="#D9A94A" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="0.08em">WITH PACK DOCTOR</text>
+
+  <rect x="24" y="262" width="268" height="80" rx="6" fill="#1C2536" stroke="#33415A" stroke-width="1"/>
+  <text x="38" y="286" fill="#EFE6D2" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600">artifact YAML</text>
+
+  <rect x="346" y="262" width="268" height="132" rx="6" fill="#1C2536" stroke="#33415A" stroke-width="1"/>
+  <text x="360" y="286" fill="#EFE6D2" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600">.provenance/&#60;safe_id&#62;.yaml</text>
+  <text x="360" y="308" fill="#9FB0C9" font-family="'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace" font-size="11">pack_doctor.artifact_content_hash</text>
+  <text x="360" y="326" fill="#9FB0C9" font-family="'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace" font-size="11">pack_doctor.sources[].content_sha256</text>
+  <text x="360" y="344" fill="#9FB0C9" font-family="'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace" font-size="11">pack_doctor.sources[].declared_at</text>
+
+  <rect x="668" y="262" width="268" height="80" rx="6" fill="#1C2536" stroke="#33415A" stroke-width="1"/>
+  <text x="682" y="286" fill="#EFE6D2" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600">upstream document</text>
+
+  <line x1="292" y1="302" x2="346" y2="302" stroke="#7FA86B" stroke-width="2" marker-end="url(#arrow-ok)"/>
+  <line x1="614" y1="302" x2="668" y2="302" stroke="#7FA86B" stroke-width="2" marker-end="url(#arrow-ok)"/>
+  <text x="480" y="420" text-anchor="middle" fill="#7FA86B" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="11">LF-normalized SHA-256, comparable to manifest content_hash</text>
+  <text x="480" y="442" text-anchor="middle" fill="#7FA86B" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600">check re-hashes and compares on every run</text>
+</svg>

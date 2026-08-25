@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/spec-kitty/spec-kitty-pack-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/spec-kitty/spec-kitty-pack-doctor/actions/workflows/ci.yml)
 
-![Pack Doctor diagnostic splash - Mission Kitty](docs/assets/pack-doctor-mission-kitty.png)
+![Pack Doctor diagnostic splash - Mission Kitty](https://raw.githubusercontent.com/spec-kitty/spec-kitty-pack-doctor/refs/heads/main/docs/assets/pack-doctor-mission-kitty.png)
 
 _Stylized splash: decorative. Detection only; the commands and provenance rules are in the text below._
 
@@ -33,6 +33,10 @@ The glossary pack records its origin in a YAML comment instead:
 
 Neither form is a freshness record. There is no content hash of the named file, and no `declared_at`. A path or an id cannot tell you the upstream has moved since.
 
+![Provenance gap: the pack records a path but no hash of the upstream document](https://raw.githubusercontent.com/spec-kitty/spec-kitty-pack-doctor/refs/heads/main/docs/assets/pack-doctor-provenance-gap.svg)
+
+_Upper register: what the pack records today. Lower register: what the sidecar adds. The tables below remain normative._
+
 Pack Composer records provenance pointers on import ([issue #1](https://github.com/spec-kitty/spec-kitty-pack-composer/issues/1), [PR #2](https://github.com/spec-kitty/spec-kitty-pack-composer/pull/2)). It does not fetch upstreams or compare hashes. Pack Doctor does that comparison, and only for `declared` artifacts that carry a `pack_doctor:` hash overlay.
 
 ## Three-valued provenance
@@ -44,6 +48,14 @@ Pack Composer records provenance pointers on import ([issue #1](https://github.c
 | `undeclared` | Body claims derivation (`derivationKeys`) but no sidecar records from what. | **Yes** |
 
 `derivationKeys` (from Pack Composer): `source_document`, `source_documents`, `derived_from`, `seed`, `seed_document`, `upstream`. YAML comments never count.
+
+### Classification pipeline
+
+Four stages, and the state each one can emit. Exit codes are listed in full under Usage.
+
+![Four-stage classification pipeline with the freshness states each stage emits and their exit codes](https://raw.githubusercontent.com/spec-kitty/spec-kitty-pack-doctor/refs/heads/main/docs/assets/pack-doctor-classification-pipeline.svg)
+
+_Explanatory diagram only; the exit-code table under Usage and the provenance table above remain normative._
 
 ## Sidecar convention (canonical)
 
