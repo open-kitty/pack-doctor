@@ -30,8 +30,8 @@
   <text x="682" y="96" fill="#9FB0C9" font-family="'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace" font-size="11">.kittify/glossaries/spec_kitty_core.yaml</text>
 
   <line x1="614" y1="107" x2="668" y2="107" stroke="#C25B4A" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-fail)"/>
-  <text x="641" y="98" text-anchor="middle" fill="#C25B4A" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="10">no content hash, no declared_at</text>
-  <text x="480" y="196" text-anchor="middle" fill="#C25B4A" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600">cannot tell that the upstream moved</text>
+  <text x="641" y="178" text-anchor="middle" fill="#C25B4A" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="10">no content hash, no declared_at</text>
+  <text x="480" y="200" text-anchor="middle" fill="#C25B4A" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600">cannot tell that the upstream moved</text>
 
   <text x="24" y="248" fill="#D9A94A" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="0.08em">WITH PACK DOCTOR</text>
 
