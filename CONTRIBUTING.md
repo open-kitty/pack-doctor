@@ -52,3 +52,14 @@ Coverage is enforced at 88% (`--cov-fail-under=88` via pytest addopts).
 - Do not hand-write canonical `.provenance/` sidecars in examples; generate them with `declare`.
 - Pack Doctor is detection only; it must not rewrite artifact bodies.
 - Oracle SHA changes require explicit owner approval.
+
+## Maintaining README diagrams
+
+README tables are normative; `docs/assets/` SVGs are explanatory only.
+
+When you change classification behavior, keep the diagrams aligned:
+
+- **Classification pipeline** (`docs/assets/pack-doctor-classification-pipeline.svg`): update after edits to `FreshnessState` in `models.py`, exit-code mapping in `cli` / README, or stage logic in `freshness.py`. Show all ten states and place each outcome in the stage that emits it per `freshness.py`.
+- **Provenance gap** (`docs/assets/pack-doctor-provenance-gap.svg`): update when the provenance-gap narrative changes (manifest fields, sidecar overlay).
+
+Optional hygiene: parse each SVG as XML before committing and keep files under 20 KB.
