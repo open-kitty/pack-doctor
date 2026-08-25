@@ -57,6 +57,8 @@ Four stages, and the state each one can emit. Exit codes are listed in full unde
 
 _Explanatory diagram only; the exit-code table under Usage and the provenance table above remain normative._
 
+For a visual walkthrough of the three failing vs passing states, see [docs/concepts.md](docs/concepts.md).
+
 ## Sidecar convention (canonical)
 
 ```text
