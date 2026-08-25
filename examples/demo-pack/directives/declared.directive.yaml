@@ -1,0 +1,3 @@
+id: DEMO_DECLARED
+text: |
+  Derived from the in-repo upstream file. A canonical sidecar records the source hash.

@@ -9,6 +9,7 @@ import typer
 
 from pack_doctor.declare import declare_provenance
 from pack_doctor.freshness import compute_pack_freshness
+from pack_doctor.models import PackFreshnessSummary
 from pack_doctor.pack_reader import MissingArtifactIdError
 from pack_doctor.sidecar_io import SidecarError
 
@@ -47,7 +48,14 @@ def declare(
             artifact_id=artifact_id,
             sources=list(source),
         )
-    except (FileNotFoundError, KeyError, ValueError, MissingArtifactIdError, OSError) as exc:
+    except (
+        FileNotFoundError,
+        KeyError,
+        ValueError,
+        MissingArtifactIdError,
+        OSError,
+        SidecarError,
+    ) as exc:
         _die(str(exc))
     typer.echo(str(path))
 
@@ -55,7 +63,11 @@ def declare(
 @app.command("check")
 def check_cmd(
     pack_root: Path = typer.Argument(..., exists=True, file_okay=False, dir_okay=True),
-    json_output: bool = typer.Option(False, "--json", help="Emit one JSON object per artifact"),
+    json_output: bool = typer.Option(
+        False,
+        "--json",
+        help="Emit a single JSON envelope (schema_version 1) with ok, counts, and artifacts",
+    ),
 ) -> None:
     """Classify every artifact and exit non-zero when drift is found."""
     try:
@@ -67,14 +79,14 @@ def check_cmd(
         typer.echo(LEGACY_WARNING, err=True)
 
     if json_output:
-        typer.echo(json.dumps([item.as_dict() for item in summary.artifacts], indent=2))
+        typer.echo(json.dumps(summary.as_dict(), indent=2))
     else:
         _print_table(summary)
 
     raise typer.Exit(EXIT_DRIFT if summary.has_failures() else EXIT_OK)
 
 
-def _print_table(summary) -> None:
+def _print_table(summary: PackFreshnessSummary) -> None:
     rows = summary.artifacts
     kind_w = max([4] + [len(item.kind) for item in rows])
     id_w = max([2] + [len(item.id) for item in rows])

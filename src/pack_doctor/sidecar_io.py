@@ -11,7 +11,7 @@ from typing import Any
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
-from pack_doctor.kinds import plural_for
+from pack_doctor.kinds import PLURAL_TO_KIND, plural_for
 from pack_doctor.models import (
     ArtifactRef,
     PackDoctorOverlay,
@@ -243,7 +243,11 @@ def build_canonical_index(
             except SidecarError:
                 malformed.setdefault(artifact_dir, []).append(path)
                 continue
-            sidecar = _parse_sidecar_mapping(data, path=path)
+            try:
+                sidecar = _parse_sidecar_mapping(data, path=path)
+            except (SidecarError, KeyError):
+                malformed.setdefault(artifact_dir, []).append(path)
+                continue
             if sidecar is None:
                 continue
             parsed[(artifact_dir, sidecar.artifact_id)] = sidecar
@@ -251,18 +255,41 @@ def build_canonical_index(
     return parsed, malformed
 
 
-def build_legacy_index(pack_root: Path) -> dict[tuple[str, str], ProvenanceSidecar]:
+def _legacy_key_from_path(path: Path) -> tuple[str, str] | None:
+    plural = path.parent.name
+    kind = PLURAL_TO_KIND.get(plural)
+    if kind is None:
+        return None
+    name = path.name
+    if not name.endswith(".provenance.yaml"):
+        return None
+    artifact_id = name[:-len(".provenance.yaml")]
+    if not artifact_id:
+        return None
+    return kind, artifact_id
+
+
+def build_legacy_index(
+    pack_root: Path,
+) -> tuple[dict[tuple[str, str], ProvenanceSidecar], dict[tuple[str, str], Path]]:
     root = pack_root / LEGACY_PROVENANCE_DIRNAME
     if not root.is_dir():
-        return {}
+        return {}, {}
     found: dict[tuple[str, str], ProvenanceSidecar] = {}
+    malformed: dict[tuple[str, str], Path] = {}
     for path in sorted(root.rglob("*.provenance.yaml")):
         if not path.is_file():
             continue
-        sidecar = read_sidecar(path)
+        try:
+            sidecar = read_sidecar(path)
+        except (SidecarError, KeyError):
+            key = _legacy_key_from_path(path)
+            if key is not None:
+                malformed[key] = path
+            continue
         kind = sidecar.legacy_artifact.kind if sidecar.legacy_artifact else ""
         found[(kind, sidecar.artifact_id)] = sidecar
-    return found
+    return found, malformed
 
 
 def resolve_sidecar_for_artifact(
@@ -273,6 +300,7 @@ def resolve_sidecar_for_artifact(
     canonical_index: dict[tuple[Path, str], ProvenanceSidecar],
     legacy_index: dict[tuple[str, str], ProvenanceSidecar],
     malformed_by_dir: dict[Path, list[Path]],
+    malformed_legacy: dict[tuple[str, str], Path] | None = None,
 ) -> ResolvedSidecar:
     resolved_dir = artifact_dir.resolve()
     canonical = canonical_index.get((resolved_dir, artifact_id))
@@ -285,7 +313,11 @@ def resolve_sidecar_for_artifact(
         if path.name == expected_name:
             return ResolvedSidecar(sidecar=None, malformed=True)
 
-    legacy = legacy_index.get((artifact_kind, artifact_id))
+    legacy_key = (artifact_kind, artifact_id)
+    if malformed_legacy and legacy_key in malformed_legacy:
+        return ResolvedSidecar(sidecar=None, malformed=True)
+
+    legacy = legacy_index.get(legacy_key)
     if legacy is not None:
         return ResolvedSidecar(sidecar=legacy, legacy_used=True)
     return ResolvedSidecar(sidecar=None)

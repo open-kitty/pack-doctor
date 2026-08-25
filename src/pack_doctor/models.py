@@ -8,12 +8,16 @@ from typing import Any
 
 
 class ProvenanceStatus(StrEnum):
+    """Stable API: three-valued provenance classification for an artifact."""
+
     AUTHORED = "authored"
     DECLARED = "declared"
     UNDECLARED = "undeclared"
 
 
 class FreshnessState(StrEnum):
+    """Stable API: per-artifact freshness outcome after provenance classification."""
+
     AUTHORED = "authored"
     UNDECLARED = "undeclared"
     POINTER_ONLY = "pointer_only"
@@ -99,6 +103,7 @@ class ProvenanceSidecar:
 
     @property
     def artifact(self) -> ArtifactRef | None:
+        """Deprecated: legacy v1 single-artifact reference; use artifact id matching instead."""
         return self.legacy_artifact
 
 
@@ -132,6 +137,8 @@ class ArtifactFreshness:
 
 @dataclass
 class PackFreshnessSummary:
+    """Stable API: aggregate freshness report for a doctrine pack."""
+
     pack_root: str
     artifact_count: int
     counts: dict[str, int] = field(default_factory=dict)
@@ -140,6 +147,8 @@ class PackFreshnessSummary:
 
     def as_dict(self) -> dict[str, Any]:
         return {
+            "ok": not self.has_failures(),
+            "schema_version": "1",
             "pack_root": self.pack_root,
             "artifact_count": self.artifact_count,
             "counts": dict(self.counts),

@@ -1,0 +1,4 @@
+id: DEMO_UNDECLARED
+derived_from: sources/runbook.md
+text: |
+  Body claims derivation but no sidecar records the upstream.

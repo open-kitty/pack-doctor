@@ -33,6 +33,7 @@ def declare_provenance(
     sources: list[Path],
     declared_at: str | None = None,
 ) -> Path:
+    """Stable API: write or refresh a provenance sidecar for one artifact."""
     if not sources:
         raise ValueError("declare requires at least one --source")
     kind = normalize_kind(kind)

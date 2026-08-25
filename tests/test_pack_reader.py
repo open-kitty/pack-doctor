@@ -105,7 +105,7 @@ def test_provenance_trap_not_discovered(tmp_path: Path) -> None:
 
 
 def test_provenance_skip_negative_control(tmp_path: Path) -> None:
-    """Unskip the .provenance guard in pack_reader to confirm this test fails."""
+    """Fails if the .provenance guard in pack_reader.discover_artifacts is removed."""
     pack = tmp_path / "pack"
     write_artifact(
         pack,
@@ -116,8 +116,12 @@ def test_provenance_skip_negative_control(tmp_path: Path) -> None:
     trap = pack / "glossary_packs" / ".provenance" / "trap.glossary-pack.yaml"
     trap.parent.mkdir(parents=True, exist_ok=True)
     trap.write_text("id: TRAP_GLOSSARY\n", encoding="utf-8", newline="\n")
-    count_with_skip = len(discover_artifacts(pack))
-    assert count_with_skip == 1
+    found = discover_artifacts(pack)
+    ids = {item.id for item in found}
+    paths = {item.path for item in found}
+    assert ids == {"spec-kitty-core"}
+    assert "TRAP_GLOSSARY" not in ids
+    assert not any(".provenance" in path for path in paths)
 
 
 def test_nested_provenance_under_tactics_not_discovered(tmp_path: Path) -> None:

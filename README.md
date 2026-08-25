@@ -66,18 +66,73 @@ Legacy v1 path `<pack-root>/provenance/<kind-plural>/<ID>.provenance.yaml` is st
 
 ## Install
 
+**PyPI (pending first release):**
+
+```text
+pip install spec-kitty-pack-doctor
+uvx spec-kitty-pack-doctor --help
+```
+
+Until the distribution is published, install from a clone:
+
 ```text
 uv sync
-uv run pack-doctor --help
+uv run python -m pack_doctor.cli --help
 ```
+
+The console entry points are `pack-doctor` and `spec-kitty-pack-doctor` (same CLI).
+
+## Sixty-second path
+
+```text
+# 1. Declare provenance for one derived artifact
+uv run python -m pack_doctor.cli declare ./my-pack --kind directive --id MY_ID --source ./upstream.md
+
+# 2. Check the whole pack (exit 0 when nothing is stale or undeclared)
+uv run python -m pack_doctor.cli check ./my-pack
+```
+
+See `examples/demo-pack/` for all three provenance states in one pack.
+
+## CI snippet
+
+```yaml
+- uses: astral-sh/setup-uv@v10
+- run: uv sync
+- run: uv run python -m pack_doctor.cli check path/to/doctrine-pack
+  env:
+    PACK_DOCTOR_REQUIRE_BASELINE: "0"  # set 1 only when oracle checkout is present
+```
+
+## Embedding (public API)
+
+```python
+from pathlib import Path
+
+from pack_doctor import compute_pack_freshness
+
+summary = compute_pack_freshness(Path("path/to/pack"))
+if summary.has_failures():
+    for item in summary.artifacts:
+        if item.state.value in {"stale_source", "undeclared"}:
+            print(item.id, item.state.value)
+```
+
+Mount the Typer app in a host CLI: `from pack_doctor.cli import app`.
+
+## Complements `doctrine pack validate`
+
+`spec-kitty doctrine pack validate` checks pack structure and schema; it ignores provenance sidecars. Pack Doctor answers a different question: whether declared upstream sources still match their recorded hashes. Run both in CI when you care about structure and freshness.
 
 ## Usage
 
 ```text
 pack-doctor declare <pack-root> --kind directive --id SOME_ID --source C:\docs\runbook.md
 pack-doctor check <pack-root>
-pack-doctor check <pack-root> --json
+pack-doctor check <pack-root> --json   # single envelope: ok, schema_version, counts, artifacts
 ```
+
+`--json` emits one JSON object (`schema_version` `"1"`, `ok`, `artifact_count`, `counts`, `artifacts`, `legacy_used`, `pack_root`), not a bare array.
 
 `--source` is repeatable. `check` exit codes:
 
@@ -107,7 +162,7 @@ The baseline table is asserted against a real `Priivacy-ai/spec-kitty` checkout,
 - a `spec-kitty` clone sibling to this repository, or
 - `PACK_DOCTOR_SPEC_KITTY_ROOT=/path/to/spec-kitty`.
 
-Without either, the six oracle-backed tests skip. They also skip when your checkout is not at the pinned commit above. Set `PACK_DOCTOR_REQUIRE_BASELINE=1` to turn that skip into a failure; CI sets it on every job. Local dev defaults to Python 3.11 via `.python-version`; CI overrides with `UV_PYTHON` per matrix job.
+Without either, the seven oracle-backed tests skip (six baseline oracle tests plus one compat proof). They also skip when your checkout is not at the pinned commit above. Set `PACK_DOCTOR_REQUIRE_BASELINE=1` to turn that skip into a failure; CI sets it on every job. Local dev defaults to Python 3.11 via `.python-version`; CI overrides with `UV_PYTHON` per matrix job.
 
 ## Compatibility
 

@@ -1,0 +1,9 @@
+artifact_id: DEMO_DECLARED
+pack_doctor:
+  artifact_content_hash: 
+    91c937cdf3be459c68aa14f85134097a93ef7b3c6e8d4c5d70bb620fccdec8f7
+  sources:
+  - content_sha256: 
+      a524ce248add4dcfea48dda0fb3d8461f7552764202a46900208b8f6467ece69
+    declared_at: '2026-08-24T23:56:06Z'
+    path: sources/runbook.md

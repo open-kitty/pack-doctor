@@ -35,6 +35,8 @@ KIND_ID_FIELD: dict[str, str] = {
 
 CONTENT_KINDS: tuple[str, ...] = tuple(KIND_PLURAL)
 
+PLURAL_TO_KIND: dict[str, str] = {plural: kind for kind, plural in KIND_PLURAL.items()}
+
 
 def normalize_kind(token: str) -> str:
     normalized = token.strip().lower().replace("-", "_")
@@ -57,6 +59,7 @@ __all__ = [
     "KIND_GLOB",
     "KIND_ID_FIELD",
     "KIND_PLURAL",
+    "PLURAL_TO_KIND",
     "id_field_for",
     "normalize_kind",
     "plural_for",

@@ -77,8 +77,10 @@ def test_check_json_parses(tmp_path: Path) -> None:
     result = runner.invoke(app, ["check", str(pack), "--json"])
     assert result.exit_code == 0
     payload = json.loads(result.stdout)
-    assert len(payload) == 1
-    entry = payload[0]
+    assert payload["ok"] is True
+    assert payload["schema_version"] == "1"
+    assert len(payload["artifacts"]) == 1
+    entry = payload["artifacts"][0]
     assert entry["kind"] == "directive"
     assert entry["id"] == "SAMPLE_DIRECTIVE"
     assert entry["path"] == "directives/sample.directive.yaml"
@@ -104,7 +106,9 @@ def test_declare_then_fresh(tmp_path: Path) -> None:
     )
     assert declared.exit_code == 0
     checked = runner.invoke(app, ["check", str(pack), "--json"])
-    assert json.loads(checked.stdout)[0]["state"] == "fresh"
+    payload = json.loads(checked.stdout)
+    assert payload["schema_version"] == "1"
+    assert payload["artifacts"][0]["state"] == "fresh"
 
 
 def test_check_invalid_attributed_sidecar_exits_1(tmp_path: Path) -> None:
@@ -191,6 +195,8 @@ def test_nested_tactic_and_glossary_declare(tmp_path: Path) -> None:
         )
         assert result.exit_code == 0, result.stdout + result.stderr
     checked = runner.invoke(app, ["check", str(pack), "--json"])
-    states = {entry["id"]: entry["state"] for entry in json.loads(checked.stdout)}
+    payload = json.loads(checked.stdout)
+    states = {entry["id"]: entry["state"] for entry in payload["artifacts"]}
+    assert payload["ok"] is True
     assert states["NESTED_TACTIC"] == "fresh"
     assert states["spec-kitty-core"] == "fresh"

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pack_doctor.hashing import sha256_of_file
 from pack_doctor.models import (
@@ -44,7 +44,9 @@ def claims_derivation(mapping: dict[str, Any]) -> bool:
     return False
 
 
-def _source_status(pack_root: Path, stored_path: str, recorded_hash: str) -> tuple[str, str | None]:
+def _source_status(
+    pack_root: Path, stored_path: str, recorded_hash: str
+) -> tuple[Literal["ok", "missing", "stale"], str | None]:
     """Return ('ok', None), ('missing', reason), or ('stale', reason)."""
     path = resolve_source_path(pack_root, stored_path)
     try:
@@ -124,9 +126,10 @@ def _classify_artifact(
     pack_root: Path,
     artifact: DiscoveredArtifact,
     *,
-    canonical_index,
-    legacy_index,
-    malformed_by_dir,
+    canonical_index: dict[tuple[Path, str], ProvenanceSidecar],
+    legacy_index: dict[tuple[str, str], ProvenanceSidecar],
+    malformed_by_dir: dict[Path, list[Path]],
+    malformed_legacy: dict[tuple[str, str], Path],
 ) -> tuple[ArtifactFreshness, bool]:
     artifact_file = Path(artifact.absolute_path)
     resolved = resolve_sidecar_for_artifact(
@@ -137,6 +140,7 @@ def _classify_artifact(
         canonical_index,
         legacy_index,
         malformed_by_dir,
+        malformed_legacy,
     )
     legacy_flag = resolved.legacy_used
 
@@ -196,10 +200,11 @@ def _classify_artifact(
 
 
 def compute_pack_freshness(pack_root: Path) -> PackFreshnessSummary:
+    """Stable API: classify every artifact and aggregate freshness outcomes."""
     pack_root = pack_root.resolve()
     artifacts = discover_artifacts(pack_root)
     canonical_index, malformed_by_dir = build_canonical_index(pack_root)
-    legacy_index = build_legacy_index(pack_root)
+    legacy_index, malformed_legacy = build_legacy_index(pack_root)
 
     results: list[ArtifactFreshness] = []
     seen_canonical: set[tuple[Path, str]] = set()
@@ -217,15 +222,16 @@ def compute_pack_freshness(pack_root: Path) -> PackFreshnessSummary:
             canonical_index=canonical_index,
             legacy_index=legacy_index,
             malformed_by_dir=malformed_by_dir,
+            malformed_legacy=malformed_legacy,
         )
         results.append(freshness)
         if used_legacy:
             legacy_used = True
 
-    for key, sidecar in sorted(canonical_index.items()):
-        if key in seen_canonical:
+    for canonical_key, _sidecar in sorted(canonical_index.items()):
+        if canonical_key in seen_canonical:
             continue
-        artifact_dir, artifact_id = key
+        artifact_dir, artifact_id = canonical_key
         rel_path = _relative_artifact_path(pack_root, artifact_dir, artifact_id)
         results.append(
             ArtifactFreshness(
@@ -238,13 +244,13 @@ def compute_pack_freshness(pack_root: Path) -> PackFreshnessSummary:
             )
         )
 
-    for key, sidecar in sorted(legacy_index.items()):
-        if key in seen_legacy:
+    for legacy_key, sidecar in sorted(legacy_index.items()):
+        if legacy_key in seen_legacy:
             continue
         artifact_path = sidecar.legacy_artifact.path if sidecar.legacy_artifact else ""
         results.append(
             ArtifactFreshness(
-                kind=key[0],
+                kind=legacy_key[0],
                 id=sidecar.artifact_id,
                 path=artifact_path,
                 provenance_status=ProvenanceStatus.DECLARED,

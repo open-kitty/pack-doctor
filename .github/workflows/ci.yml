@@ -21,7 +21,7 @@ jobs:
         os: [ubuntu-latest, windows-latest]
         python-version: ["3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Fetch spec-kitty packs (baseline oracle)
         run: |
@@ -30,7 +30,7 @@ jobs:
           git -C "${{ runner.temp }}/spec-kitty-oracle" checkout FETCH_HEAD
           git -C "${{ runner.temp }}/spec-kitty-oracle" sparse-checkout set packs
 
-      - uses: astral-sh/setup-uv@v10.0.1
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           version: "0.12.5"
           python-version: ${{ matrix.python-version }}
@@ -44,6 +44,9 @@ jobs:
 
       - name: Lint
         run: uv run python -m ruff check .
+
+      - name: Type check
+        run: uv run python -m mypy src/pack_doctor
 
       - name: Test
         env:

@@ -1,6 +1,6 @@
 [project]
-name = "pack-doctor"
-version = "0.2.0"
+name = "spec-kitty-pack-doctor"
+version = "0.3.0"
 description = "Provenance sidecars and staleness detection for Spec Kitty doctrine packs"
 readme = "README.md"
 license = "MIT"
@@ -32,20 +32,27 @@ Issues = "https://github.com/spec-kitty/spec-kitty-pack-doctor/issues"
 
 [project.scripts]
 pack-doctor = "pack_doctor.cli:app"
+spec-kitty-pack-doctor = "pack_doctor.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.11.8,<0.13.0"]
 build-backend = "uv_build"
 
+[tool.uv.build-backend]
+module-name = "pack_doctor"
+
 [dependency-groups]
 dev = [
+    "mypy>=1.14",
     "pytest>=8",
+    "pytest-cov>=6",
     "ruff>=0.9",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+addopts = "--cov=pack_doctor --cov-report=term-missing --cov-fail-under=88"
 markers = [
     "compat: requires an isolated spec-kitty venv (deselect with -m 'not compat')",
 ]
@@ -56,4 +63,23 @@ target-version = "py311"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP"]
+select = ["B", "E", "F", "I", "S", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/pack_doctor/cli.py" = ["B008"]
+"tests/**" = ["S101", "S603", "S607"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src/pack_doctor"]
+
+[tool.coverage.run]
+source = ["pack_doctor"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 88
+show_missing = true
+skip_empty = true
+
