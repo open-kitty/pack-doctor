@@ -2,6 +2,10 @@
 
 [![CI](https://github.com/spec-kitty/spec-kitty-pack-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/spec-kitty/spec-kitty-pack-doctor/actions/workflows/ci.yml)
 
+![Pack Doctor diagnostic splash - Mission Kitty](docs/assets/pack-doctor-mission-kitty.png)
+
+_Stylized splash: decorative. Detection only; the commands and provenance rules are in the text below._
+
 Standalone CLI that answers a question Spec Kitty pack data cannot: does a doctrine pack artifact still match the upstream document it was derived from.
 
 Detection only. No auto-repair. Provenance lives in sidecar files because every doctrine model is `extra="forbid"`.
