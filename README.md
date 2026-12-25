@@ -1,5 +1,27 @@
 # Pack Doctor
 
+> [!IMPORTANT]
+> **No longer maintained: kept as a historical record.**
+> Pack Doctor is not part of the maintained Open Kitty portfolio and receives no
+> fixes, releases or support. Issues and pull requests are no longer reviewed.
+> The repository is kept, read-only, for the lessons it holds: provenance
+> sidecars for derived pack artifacts, three-valued provenance
+> (`authored`, `declared`, `undeclared`) and the staleness classification pipeline
+> described below. Its licence is unchanged, and the
+> [v0.2.0 release](https://github.com/open-kitty/pack-doctor/releases/tag/v0.2.0)
+> stays available as it is.
+>
+> **If you need pack diagnosis today:** [Charter](https://github.com/open-kitty/spec-kitty-charter)
+> ships its own `pack-doctor` command, which checks a whole pack against Charter's
+> pack rules and can rewrite it in canonical form. It is a different tool with
+> the same name. It does **not** compare pack artifacts with the upstream documents
+> they were derived from, so it is not a replacement for what this project did.
+> There is no maintained successor for upstream-staleness detection.
+>
+> **Credit.** Pack Doctor was designed and written by Olivier Berthet
+> ([@bertheto](https://github.com/bertheto)), the author of every commit in its
+> history. Thank you.
+
 [![CI](https://github.com/spec-kitty/spec-kitty-pack-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/spec-kitty/spec-kitty-pack-doctor/actions/workflows/ci.yml)
 
 ![Pack Doctor diagnostic splash - Mission Kitty](https://raw.githubusercontent.com/spec-kitty/spec-kitty-pack-doctor/refs/heads/main/docs/assets/pack-doctor-mission-kitty.png)
